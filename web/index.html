@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xn-crypto-lab · app API wire workbench</title>
+<style>
+/* ---------------------------------------------------------------- tokens */
+:root {
+  color-scheme: light;
+  --ground:      #e9ecef;
+  --panel:       #ffffff;
+  --panel-sunk:  #f2f4f6;
+  --line:        #d2d8de;
+  --line-soft:   #e2e7eb;
+  --text:        #161c22;
+  --text-dim:    #5a6672;
+  --text-faint:  #8a949e;
+  --accent:      #0d6b86;
+  --accent-soft: #d6ecf2;
+  --accent-line: #9fcfdd;
+  --good:        #1a7048;
+  --good-soft:   #d8efe2;
+  --warn:        #8a5510;
+  --warn-soft:   #f7e8cf;
+  --bad:         #a83226;
+  --bad-soft:    #f8ddd9;
+  --shadow:      0 1px 2px rgba(16, 28, 38, .06), 0 8px 24px -14px rgba(16, 28, 38, .28);
+
+  --sans: ui-sans-serif, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", "Roboto Mono", monospace;
+
+  --r: 6px;
+  --pad: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground:      #0d1116;
+    --panel:       #151b22;
+    --panel-sunk:  #10161c;
+    --line:        #28323c;
+    --line-soft:   #1e262e;
+    --text:        #dde5ec;
+    --text-dim:    #94a2b0;
+    --text-faint:  #6b7883;
+    --accent:      #56c2e0;
+    --accent-soft: #10323d;
+    --accent-line: #235d70;
+    --good:        #4bc98d;
+    --good-soft:   #10301f;
+    --warn:        #e0a94e;
+    --warn-soft:   #33260d;
+    --bad:         #ff7f70;
+    --bad-soft:    #381914;
+    --shadow:      0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px -16px rgba(0, 0, 0, .8);
+  }
+}
+
+/* Explicit toggle must beat the media query in both directions. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ground:#e9ecef; --panel:#ffffff; --panel-sunk:#f2f4f6; --line:#d2d8de; --line-soft:#e2e7eb;
+  --text:#161c22; --text-dim:#5a6672; --text-faint:#8a949e;
+  --accent:#0d6b86; --accent-soft:#d6ecf2; --accent-line:#9fcfdd;
+  --good:#1a7048; --good-soft:#d8efe2; --warn:#8a5510; --warn-soft:#f7e8cf; --bad:#a83226; --bad-soft:#f8ddd9;
+  --shadow: 0 1px 2px rgba(16,28,38,.06), 0 8px 24px -14px rgba(16,28,38,.28);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground:#0d1116; --panel:#151b22; --panel-sunk:#10161c; --line:#28323c; --line-soft:#1e262e;
+  --text:#dde5ec; --text-dim:#94a2b0; --text-faint:#6b7883;
+  --accent:#56c2e0; --accent-soft:#10323d; --accent-line:#235d70;
+  --good:#4bc98d; --good-soft:#10301f; --warn:#e0a94e; --warn-soft:#33260d; --bad:#ff7f70; --bad-soft:#381914;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -16px rgba(0,0,0,.8);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------------- shell */
+.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 18px;
+  height: 52px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--mono);
+}
+.brand b {
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: -.2px;
+}
+.brand span {
+  font-size: 11px;
+  color: var(--text-faint);
+  letter-spacing: .04em;
+}
+
+.topbar .spacer { flex: 1; }
+
+.origin {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.origin b { font-weight: 600; color: var(--text-dim); }
+
+.ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 5px 10px;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 12px;
+  transition: border-color .12s, color .12s;
+}
+.ghost:hover { border-color: var(--accent-line); color: var(--text); }
+
+/* ------------------------------------------------------------------ rail */
+.rail {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  padding: 14px 10px 24px;
+}
+
+.rail-group {
+  margin-bottom: 18px;
+}
+.rail-group > h2 {
+  margin: 0 0 6px;
+  padding: 0 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.tool {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--r);
+  padding: 7px 9px;
+  cursor: pointer;
+  color: var(--text-dim);
+  line-height: 1.35;
+  transition: background .12s, color .12s;
+}
+.tool:hover { background: var(--panel-sunk); color: var(--text); }
+.tool strong { display: block; font-weight: 500; font-size: 13px; }
+.tool em {
+  display: block;
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+.tool[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.tool[aria-current="true"] em { color: var(--accent); }
+
+/* ------------------------------------------------------------------ main */
+.main {
+  overflow-y: auto;
+  padding: 18px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* A scrolling flex column shrinks its children by default, which crushes the
+   fixed-height rows above the workbench. */
+.main > * { flex: 0 0 auto; }
+
+.head h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -.25px;
+  text-wrap: balance;
+}
+.head p {
+  margin: 3px 0 0;
+  color: var(--text-dim);
+  max-width: 78ch;
+}
+.head code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--panel-sunk);
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+/* The wire strip: the transform stages this tool actually walks through. */
+.wire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  padding: 9px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow-x: auto;
+}
+.wire-stage {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .01em;
+  color: var(--text-dim);
+  white-space: nowrap;
+  padding: 2px 0;
+}
+.wire-stage.terminal { color: var(--text); font-weight: 600; }
+.wire-arrow {
+  color: var(--accent);
+  opacity: .55;
+  padding: 0 9px;
+  font-size: 11px;
+  user-select: none;
+}
+
+/* ------------------------------------------------------------- workbench */
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+}
+.card > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px var(--pad);
+  border-bottom: 1px solid var(--line-soft);
+}
+.card > header h3 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.card > header .spacer { flex: 1; }
+.card .body { padding: var(--pad); display: flex; flex-direction: column; gap: 12px; }
+
+textarea.editor {
+  width: 100%;
+  min-height: 190px;
+  resize: vertical;
+  background: var(--panel-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px 11px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  tab-size: 2;
+  word-break: break-all;
+}
+textarea.editor::placeholder { color: var(--text-faint); }
+
+/* controls */
+.controls { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.grow { flex: 1; }
+.field > label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.field select,
+.field input {
+  background: var(--panel-sunk);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 6px 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  min-width: 0;
+}
+.field input::placeholder { color: var(--text-faint); }
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+  padding-bottom: 6px;
+}
+.check input { accent-color: var(--accent); margin: 0; }
+
+.keyline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--panel-sunk);
+  border: 1px dashed var(--line);
+  border-radius: var(--r);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow-x: auto;
+}
+.keyline .kv { white-space: nowrap; }
+.keyline .kv b { font-weight: 600; color: var(--text); }
+.keyline .kv span { color: var(--text-faint); }
+
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.run {
+  background: var(--accent);
+  color: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: var(--r);
+  padding: 7px 16px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+:root[data-theme="dark"] .run,
+:root:not([data-theme="light"]) .run { color: #08131a; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .run { color: #ffffff; }
+}
+:root[data-theme="light"] .run { color: #ffffff; }
+.run:hover { filter: brightness(1.08); }
+
+kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--text-faint);
+  background: var(--panel-sunk);
+}
+
+/* -------------------------------------------------------------- verdicts */
+.verdicts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 100px;
+  border: 1px solid var(--line);
+  background: var(--panel-sunk);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); flex: none; }
+.chip b { font-weight: 600; color: var(--text); }
+.chip.good { border-color: var(--good); background: var(--good-soft); color: var(--good); }
+.chip.good .dot { background: var(--good); }
+.chip.good b { color: var(--good); }
+.chip.warn { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); }
+.chip.warn .dot { background: var(--warn); }
+.chip.warn b { color: var(--warn); }
+.chip.bad  { border-color: var(--bad);  background: var(--bad-soft);  color: var(--bad); }
+.chip.bad .dot { background: var(--bad); }
+.chip.bad b { color: var(--bad); }
+
+.headline {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--text);
+}
+.headline .bar { width: 3px; align-self: stretch; border-radius: 2px; background: var(--accent); flex: none; }
+.headline.is-error .bar { background: var(--bad); }
+.headline.is-error { color: var(--bad); }
+
+/* --------------------------------------------------------------- outputs */
+.out { display: flex; flex-direction: column; gap: 12px; }
+
+.panel { border: 1px solid var(--line-soft); border-radius: var(--r); overflow: hidden; }
+.panel > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel-sunk);
+  border-bottom: 1px solid var(--line-soft);
+}
+.panel > header h4 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.panel > header .note {
+  font-size: 10.5px;
+  color: var(--text-faint);
+  font-family: var(--mono);
+}
+.panel > header .spacer { flex: 1; }
+
+.copy {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.copy:hover { border-color: var(--line); color: var(--text); }
+.copy.done { color: var(--good); border-color: var(--good); }
+
+pre.data {
+  margin: 0;
+  padding: 10px 11px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-x: auto;
+  max-height: 340px;
+  overflow-y: auto;
+  background: var(--panel);
+}
+pre.data.url { color: var(--text-dim); }
+pre.data.url .k { color: var(--accent); }
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.steps li { display: flex; gap: 8px; }
+.steps li::before { content: "·"; color: var(--accent); }
+
+details.attempts { font-size: 12px; }
+details.attempts summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  padding: 4px 0;
+}
+details.attempts table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 11px;
+  margin-top: 4px;
+}
+details.attempts td { padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line-soft); color: var(--text-dim); }
+details.attempts td:first-child { color: var(--text); white-space: nowrap; }
+details.attempts .ok { color: var(--good); }
+details.attempts .no { color: var(--text-faint); }
+
+.empty {
+  padding: 28px 14px;
+  text-align: center;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.warnings {
+  border: 1px solid var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: var(--r);
+  padding: 9px 12px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: var(--text);
+  color: var(--ground);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 14px;
+  border-radius: 100px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s, transform .16s;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+@media (max-width: 1080px) {
+  .bench { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .rail {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 10px;
+  }
+  .rail-group { margin: 0; min-width: 190px; }
+  .origin { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><b>xn-crypto-lab</b><span>app API wire workbench</span></div>
+    <div class="spacer"></div>
+    <div class="origin" id="origin" title=""></div>
+    <button class="ghost" id="theme-toggle" type="button">theme</button>
+  </header>
+
+  <nav class="rail" id="rail" aria-label="Tools"></nav>
+
+  <main class="main">
+    <div class="head">
+      <h1 id="tool-title">—</h1>
+      <p id="tool-sub"></p>
+    </div>
+
+    <div class="wire" id="wire" aria-label="Transform stages"></div>
+
+    <div id="warnings"></div>
+
+    <div class="bench">
+      <section class="card">
+        <header>
+          <h3>Input</h3>
+          <div class="spacer"></div>
+          <button class="copy" id="sample-btn" type="button">load sample</button>
+          <button class="copy" id="clear-btn" type="button">clear</button>
+        </header>
+        <div class="body">
+          <textarea class="editor" id="input" spellcheck="false" autocomplete="off"></textarea>
+          <div class="controls" id="controls"></div>
+          <div class="keyline" id="keyline" hidden></div>
+          <div class="actions">
+            <button class="run" id="run-btn" type="button">Run</button>
+            <kbd>Ctrl</kbd><kbd>Enter</kbd>
+            <label class="check" style="padding-bottom:0">
+              <input type="checkbox" id="live" checked> live
+            </label>
+            <span class="spacer" style="flex:1"></span>
+            <span id="elapsed" style="font-family:var(--mono);font-size:11px;color:var(--text-faint)"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header>
+          <h3>Output</h3>
+          <div class="spacer"></div>
+          <span class="note" id="profile-note" style="font-family:var(--mono);font-size:10.5px;color:var(--text-faint)"></span>
+        </header>
+        <div class="body">
+          <div class="out" id="out">
+            <div class="empty">enter something on the left</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// --------------------------------------------------------------- tool defs
+// Each tool declares the backend op, which controls it needs, the wire stages
+// to light up, and a sample payload.
+const TOOLS = [
+  {
+    id: "req-enc",
+    group: "App API · client ⇄ backend",
+    name: "Encrypt request",
+    tag: "client → backend",
+    op: "request.encrypt",
+    title: "Build an encrypted request body",
+    sub: "Takes a plaintext JSON payload and produces the <code>_ver / timestamp / data / sign</code> form body the Flutter and PWA clients POST to every <code>/api/v1/*</code> endpoint.",
+    stages: ["JSON payload", "PKCS#7 pad", "AES-128-CBC", "base64", "sha256→md5 sign", "form body"],
+    controls: ["profile", "timestamp", "sortKeys"],
+    placeholder: '{"platform":"web","page":1}',
+    sample: '{\n  "oauth_id": "device-0001",\n  "oauth_type": "android",\n  "version": "1.9.2",\n  "page": 1,\n  "page_size": 20\n}'
+  },
+  {
+    id: "req-dec",
+    group: "App API · client ⇄ backend",
+    name: "Decrypt request",
+    tag: "inspect what a client sent",
+    op: "request.decrypt",
+    title: "Unwrap a request the client sent",
+    sub: "Paste a captured form body, a JSON envelope, or just the bare <code>data</code> blob. The signature and timestamp are checked the same way <code>middleware.AppRequestSecurity</code> checks them.",
+    stages: ["form body", "parse envelope", "base64", "AES-128-CBC", "strip PKCS#7", "verify sign"],
+    controls: ["profile-auto", "skew"],
+    placeholder: "_ver=v2&timestamp=1750000000&data=…&sign=…",
+    sample: ""
+  },
+  {
+    id: "res-enc",
+    group: "App API · client ⇄ backend",
+    name: "Encrypt response",
+    tag: "backend → client",
+    op: "response.encrypt",
+    title: "Build an encrypted response envelope",
+    sub: "Wraps handler JSON exactly like <code>encryptAppResponseBodyChunks</code> does: fixed field order, <code>errcode:0</code>, and a signature computed over that precise byte layout.",
+    stages: ["handler JSON", "PKCS#7 pad", "AES-128-CBC", "base64", "sha256→md5 sign", "JSON envelope"],
+    controls: ["profile", "timestamp"],
+    placeholder: '{"code":200,"message":"ok","data":{}}',
+    sample: '{\n  "code": 200,\n  "message": "ok",\n  "data": {\n    "list": [{ "id": 7, "title": "sample" }],\n    "total": 1\n  }\n}'
+  },
+  {
+    id: "res-dec",
+    group: "App API · client ⇄ backend",
+    name: "Decrypt response",
+    tag: "inspect a backend reply",
+    op: "response.decrypt",
+    title: "Read a response the backend returned",
+    sub: "Paste the whole <code>{\"data\":…,\"errcode\":0,\"sign\":…}</code> body or just the base64. Leave the profile on auto and every known key is tried in turn.",
+    stages: ["JSON envelope", "verify sign", "base64", "AES-128-CBC", "strip PKCS#7", "payload"],
+    controls: ["profile-auto", "skew"],
+    placeholder: '{"data":"…","errcode":0,"sign":"…","timestamp":1750000000}',
+    sample: ""
+  },
+  {
+    id: "media-dec",
+    group: "Media payload · inside a response",
+    name: "Decrypt media",
+    tag: "image · novel · m3u8 · secret",
+    op: "cbc.decrypt",
+    title: "Decrypt a media payload",
+    sub: "Image bytes, novel chapters, m3u8 manifests and the rotating secret channel all use plain AES-128-CBC with their own key pair. Base64 and hex text are both accepted.",
+    stages: ["base64 / hex", "AES-128-CBC", "strip PKCS#7", "bytes"],
+    controls: ["profile-media-auto"],
+    placeholder: "base64 or hex cipher text",
+    sample: ""
+  },
+  {
+    id: "media-enc",
+    group: "Media payload · inside a response",
+    name: "Encrypt media",
+    tag: "produce a test payload",
+    op: "cbc.encrypt",
+    title: "Encrypt a media payload",
+    sub: "The inverse, useful for building fixtures. Output is given as both base64 and hex, since different routes serve different encodings.",
+    stages: ["bytes", "PKCS#7 pad", "AES-128-CBC", "base64 / hex"],
+    controls: ["profile-media"],
+    placeholder: "text to encrypt",
+    sample: "#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:10.0,\n0001.ts\n#EXT-X-ENDLIST"
+  },
+  {
+    id: "cfb-enc",
+    group: "Server ⇄ server",
+    name: "LibCrypt encrypt",
+    tag: "AES-256-CFB",
+    op: "cfb.encrypt",
+    title: "LibCrypt encrypt (AES-256-CFB)",
+    sub: "Union callbacks, play-url tokens and the lsj provider derive a key from a shared secret with OpenSSL's <code>EVP_BytesToKey</code> and prefix a random IV. Output differs every run — that is the IV, not a bug.",
+    stages: ["secret", "EVP_BytesToKey md5", "AES-256-CFB", "iv ‖ cipher", "hex / base64"],
+    controls: ["secret"],
+    placeholder: '{"order_id":"fs_202605300001"}',
+    sample: '{"order_id":"fs_202605300001","pay_money":"10.00"}'
+  },
+  {
+    id: "cfb-dec",
+    group: "Server ⇄ server",
+    name: "LibCrypt decrypt",
+    tag: "AES-256-CFB",
+    op: "cfb.decrypt",
+    title: "LibCrypt decrypt (AES-256-CFB)",
+    sub: "Accepts uppercase hex or base64. A play-url token of the form <code>&lt;hex&gt;.&lt;hmac&gt;</code> is trimmed to its payload automatically.",
+    stages: ["hex / base64", "split iv", "AES-256-CFB", "plaintext"],
+    controls: ["secret"],
+    placeholder: "hex or base64 cipher text",
+    sample: ""
+  },
+  {
+    id: "gcm-enc",
+    group: "Server ⇄ server",
+    name: "AES-GCM encrypt",
+    tag: "remote report",
+    op: "gcm.encrypt",
+    title: "AES-256-GCM encrypt",
+    sub: "The remote report channel. The secret is base64 and must decode to exactly 32 bytes; output is <code>base64(nonce ‖ ciphertext ‖ tag)</code> with padding stripped.",
+    stages: ["base64 key · 32B", "random nonce", "AES-256-GCM seal", "base64, no pad"],
+    controls: ["secret"],
+    placeholder: '{"register_user_count":2}',
+    sample: '{"register_user_count":2,"active_user_count":18}'
+  },
+  {
+    id: "gcm-dec",
+    group: "Server ⇄ server",
+    name: "AES-GCM decrypt",
+    tag: "remote report",
+    op: "gcm.decrypt",
+    title: "AES-256-GCM decrypt",
+    sub: "Authenticated decryption — a wrong key or a tampered byte fails outright rather than returning garbage.",
+    stages: ["base64, no pad", "split nonce", "AES-256-GCM open", "plaintext"],
+    controls: ["secret"],
+    placeholder: "base64 cipher text",
+    sample: ""
+  },
+  {
+    id: "sign-req",
+    group: "Signatures",
+    name: "Request signature",
+    tag: "sorted fields",
+    op: "sign.legacy",
+    title: "Request signature",
+    sub: "Sorts the fields, joins them as <code>k=v</code> with <code>&amp;</code>, appends the sign key, then <code>md5(hex(sha256(…)))</code>. Include a <code>sign</code> field and it is verified instead of just computed.",
+    stages: ["fields", "sort + join", "sha256", "hex", "md5", "sign"],
+    controls: ["signkey"],
+    placeholder: '_ver=v2&timestamp=1750000000&data=…',
+    sample: '{"_ver":"v2","data":"6DLGqMVv+OUetruGwHf3Uc==","timestamp":1700000000}'
+  },
+  {
+    id: "sign-res",
+    group: "Signatures",
+    name: "Response signature",
+    tag: "fixed layout",
+    op: "sign.response",
+    title: "Response signature",
+    sub: "The backend hardcodes the field order here rather than sorting, so the signed string is always <code>data=…&amp;errcode=0&amp;timestamp=…</code>.",
+    stages: ["data + timestamp", "fixed layout", "sha256", "hex", "md5", "sign"],
+    controls: ["signkey", "timestamp"],
+    placeholder: '{"data":"…","errcode":0,"timestamp":1750000000}',
+    sample: ""
+  },
+  {
+    id: "sign-report",
+    group: "Signatures",
+    name: "Report signature",
+    tag: "client / data / timestamp",
+    op: "sign.report",
+    title: "Report signature",
+    sub: "The monitoring channel signs <code>client=…&amp;data=…&amp;timestamp=…</code> with its own key — same hash recipe, different fields.",
+    stages: ["client + data", "join", "sha256", "hex", "md5", "sign"],
+    controls: ["signkey", "client", "timestamp"],
+    placeholder: 'data=…&timestamp=1750000000',
+    sample: ""
+  }
+];
+
+// ------------------------------------------------------------------ state
+const state = {
+  toolId: TOOLS[0].id,
+  catalog: { app: [], media: [], warnings: [], sources: [], projectDir: "" },
+  fields: {},
+  revealKeys: false,
+  timer: null
+};
+
+const $ = (id) => document.getElementById(id);
+const tool = () => TOOLS.find((entry) => entry.id === state.toolId);
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+}
+
+// ------------------------------------------------------------------- theme
+(function initTheme() {
+  const saved = localStorage.getItem("xn-crypto-lab.theme");
+  if (saved === "light" || saved === "dark") {
+    document.documentElement.setAttribute("data-theme", saved);
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+  $("theme-toggle").addEventListener("click", () => {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
+      (!document.documentElement.hasAttribute("data-theme") &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = isDark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("xn-crypto-lab.theme", next);
+  });
+})();
+
+// -------------------------------------------------------------------- rail
+function renderRail() {
+  const rail = $("rail");
+  rail.innerHTML = "";
+  const groups = [];
+  for (const entry of TOOLS) {
+    let group = groups.find((candidate) => candidate.name === entry.group);
+    if (!group) { group = { name: entry.group, items: [] }; groups.push(group); }
+    group.items.push(entry);
+  }
+  for (const group of groups) {
+    const section = document.createElement("div");
+    section.className = "rail-group";
+    section.innerHTML = "<h2>" + escapeHTML(group.name) + "</h2>";
+    for (const entry of group.items) {
+      const button = document.createElement("button");
+      button.className = "tool";
+      button.type = "button";
+      button.setAttribute("aria-current", entry.id === state.toolId ? "true" : "false");
+      button.innerHTML = "<strong>" + escapeHTML(entry.name) + "</strong><em>" + escapeHTML(entry.tag) + "</em>";
+      button.addEventListener("click", () => selectTool(entry.id));
+      section.appendChild(button);
+    }
+    rail.appendChild(section);
+  }
+}
+
+function selectTool(id) {
+  state.toolId = id;
+  state.fields = {};
+  $("input").value = "";
+  $("out").innerHTML = '<div class="empty">enter something on the left</div>';
+  $("elapsed").textContent = "";
+  $("profile-note").textContent = "";
+  renderRail();
+  renderTool();
+  $("input").focus();
+}
+
+// -------------------------------------------------------------- tool chrome
+function renderTool() {
+  const active = tool();
+  $("tool-title").textContent = active.title;
+  $("tool-sub").innerHTML = active.sub;
+  $("input").placeholder = active.placeholder;
+  $("sample-btn").hidden = !active.sample;
+
+  const wire = $("wire");
+  wire.innerHTML = "";
+  active.stages.forEach((stage, index) => {
+    if (index > 0) {
+      const arrow = document.createElement("span");
+      arrow.className = "wire-arrow";
+      arrow.textContent = "─▶";
+      wire.appendChild(arrow);
+    }
+    const node = document.createElement("span");
+    node.className = "wire-stage" + (index === 0 || index === active.stages.length - 1 ? " terminal" : "");
+    node.textContent = stage;
+    wire.appendChild(node);
+  });
+
+  renderControls();
+}
+
+function renderControls() {
+  const active = tool();
+  const host = $("controls");
+  host.innerHTML = "";
+  const row = document.createElement("div");
+  row.className = "row";
+  host.appendChild(row);
+
+  const wants = new Set(active.controls);
+
+  if (wants.has("profile") || wants.has("profile-auto") ||
+      wants.has("profile-media") || wants.has("profile-media-auto")) {
+    const mediaFirst = wants.has("profile-media") || wants.has("profile-media-auto");
+    const allowAuto = wants.has("profile-auto") || wants.has("profile-media-auto");
+    row.appendChild(profileField(mediaFirst, allowAuto));
+  }
+  if (wants.has("secret")) {
+    row.appendChild(textField("secret", "secret", "shared secret / base64 key", true));
+  }
+  if (wants.has("signkey")) {
+    row.appendChild(textField("sign", "sign key", "the secret appended before hashing", true));
+  }
+  if (wants.has("client")) {
+    row.appendChild(textField("client", "client", "pwa", false, "10ch"));
+  }
+  if (wants.has("timestamp")) {
+    row.appendChild(textField("timestamp", "timestamp", "blank = now", false, "16ch"));
+  }
+  if (wants.has("skew")) {
+    row.appendChild(textField("maxSkew", "max skew (s)", "300", false, "12ch"));
+  }
+  if (wants.has("sortKeys")) {
+    const label = document.createElement("label");
+    label.className = "check";
+    label.title = "Reorder keys the way marshalLegacyPayload does, so the cipher text matches a real client byte for byte";
+    label.innerHTML = '<input type="checkbox" id="f-sortKeys"> client key order';
+    label.querySelector("input").addEventListener("change", (event) => {
+      state.fields.sortKeys = event.target.checked;
+      schedule();
+    });
+    row.appendChild(label);
+  }
+
+  renderKeyline();
+}
+
+function profileField(mediaFirst, allowAuto) {
+  const field = document.createElement("div");
+  field.className = "field grow";
+  field.innerHTML = "<label for=\"f-profile\">key profile</label>";
+
+  const select = document.createElement("select");
+  select.id = "f-profile";
+
+  if (allowAuto) {
+    const auto = document.createElement("option");
+    auto.value = "auto";
+    auto.textContent = "auto — try every known profile";
+    select.appendChild(auto);
+  }
+
+  const ordered = mediaFirst
+    ? [["media payload", state.catalog.media], ["app API", state.catalog.app]]
+    : [["app API", state.catalog.app], ["media payload", state.catalog.media]];
+
+  for (const [name, list] of ordered) {
+    if (!list || !list.length) continue;
+    const group = document.createElement("optgroup");
+    group.label = name;
+    for (const preset of list) {
+      const option = document.createElement("option");
+      option.value = preset.id;
+      option.textContent = preset.label;
+      group.appendChild(option);
+    }
+    select.appendChild(group);
+  }
+
+  const custom = document.createElement("option");
+  custom.value = "custom";
+  custom.textContent = "custom — type key and iv";
+  select.appendChild(custom);
+
+  const fallback = allowAuto ? "auto"
+    : (mediaFirst ? (state.catalog.media[0] && state.catalog.media[0].id)
+                  : (state.catalog.app[0] && state.catalog.app[0].id)) || "custom";
+  select.value = state.fields.profile || fallback;
+  state.fields.profile = select.value;
+
+  select.addEventListener("change", (event) => {
+    state.fields.profile = event.target.value;
+    renderKeyline();
+    schedule();
+  });
+
+  field.appendChild(select);
+  return field;
+}
+
+function textField(key, label, placeholder, isSecret, width) {
+  const field = document.createElement("div");
+  field.className = width ? "field" : "field grow";
+  const inputId = "f-" + key;
+  field.innerHTML = "<label for=\"" + inputId + "\">" + escapeHTML(label) + "</label>";
+  const input = document.createElement("input");
+  input.id = inputId;
+  input.type = isSecret ? "password" : "text";
+  input.placeholder = placeholder;
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  if (width) input.style.width = width;
+  input.value = state.fields[key] || "";
+  input.addEventListener("input", (event) => {
+    state.fields[key] = event.target.value;
+    schedule();
+  });
+  field.appendChild(input);
+  return field;
+}
+
+// Shows which key material the current run will use — masked until revealed,
+// because these are live production secrets read out of the checkout.
+function renderKeyline() {
+  const line = $("keyline");
+  const profileId = state.fields.profile;
+  const active = tool();
+  const usesProfile = active.controls.some((name) => name.startsWith("profile"));
+
+  if (!usesProfile) { line.hidden = true; return; }
+
+  if (profileId === "auto") {
+    line.hidden = false;
+    const count = (state.catalog.app.length + state.catalog.media.length);
+    line.innerHTML = '<span class="kv"><span>auto-detect across</span> <b>' + count +
+      '</b> <span>known profiles — the winner is reported with the result</span></span>';
+    return;
+  }
+
+  if (profileId === "custom") {
+    line.hidden = false;
+    line.innerHTML = "";
+    for (const [key, label, placeholder] of [["key", "key", "16 bytes"], ["iv", "iv", "16 bytes"], ["sign", "sign key", "defaults to key"], ["version", "_ver", "v2"]]) {
+      const wrap = document.createElement("span");
+      wrap.className = "kv";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = placeholder;
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.value = state.fields[key] || "";
+      input.style.cssText = "background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-family:var(--mono);font-size:11px;width:" +
+        (key === "version" ? "6ch" : "20ch");
+      input.addEventListener("input", (event) => { state.fields[key] = event.target.value; schedule(); });
+      wrap.innerHTML = "<span>" + label + "</span> ";
+      wrap.appendChild(input);
+      line.appendChild(wrap);
+    }
+    return;
+  }
+
+  const preset = findPreset(profileId);
+  if (!preset) { line.hidden = true; return; }
+  line.hidden = false;
+  line.innerHTML =
+    '<span class="kv"><span>key</span> <b>' + escapeHTML(mask(preset.keySet.key)) + "</b></span>" +
+    '<span class="kv"><span>iv</span> <b>' + escapeHTML(mask(preset.keySet.iv)) + "</b></span>" +
+    '<span class="kv"><span>from</span> <b>' + escapeHTML(preset.source || preset.group) + "</b></span>" +
+    '<span class="spacer" style="flex:1"></span>';
+  const toggle = document.createElement("button");
+  toggle.className = "copy";
+  toggle.type = "button";
+  toggle.textContent = state.revealKeys ? "hide" : "reveal";
+  toggle.addEventListener("click", () => { state.revealKeys = !state.revealKeys; renderKeyline(); });
+  line.appendChild(toggle);
+}
+
+function mask(value) {
+  if (!value) return "—";
+  if (state.revealKeys) return value;
+  return value.slice(0, 3) + "•".repeat(Math.max(0, value.length - 6)) + value.slice(-3);
+}
+
+// Keeps the tail of a long path, which is the part that identifies it.
+function shortenPath(path, max) {
+  if (path.length <= max) return path;
+  return "…" + path.slice(path.length - max + 1);
+}
+
+function findPreset(id) {
+  return [...state.catalog.app, ...state.catalog.media].find((preset) => preset.id === id);
+}
+
+// -------------------------------------------------------------------- run
+function schedule() {
+  if (!$("live").checked) return;
+  clearTimeout(state.timer);
+  state.timer = setTimeout(run, 260);
+}
+
+async function run() {
+  const active = tool();
+  const input = $("input").value;
+  if (!input.trim()) {
+    $("out").innerHTML = '<div class="empty">enter something on the left</div>';
+    $("elapsed").textContent = "";
+    $("profile-note").textContent = "";
+    return;
+  }
+
+  const payload = {
+    op: active.op,
+    input,
+    profile: state.fields.profile || "custom",
+    key: state.fields.key || "",
+    iv: state.fields.iv || "",
+    sign: state.fields.sign || "",
+    version: state.fields.version || "",
+    secret: state.fields.secret || "",
+    client: state.fields.client || "",
+    timestamp: parseInt(state.fields.timestamp || "0", 10) || 0,
+    maxSkew: parseInt(state.fields.maxSkew || "0", 10) || 0,
+    sortKeys: !!state.fields.sortKeys
+  };
+
+  let result;
+  try {
+    const response = await fetch("/api/exec", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    result = await response.json();
+  } catch (error) {
+    result = { ok: false, error: "cannot reach the local server: " + error.message };
+  }
+  renderResult(result);
+}
+
+// ----------------------------------------------------------------- output
+function renderResult(result) {
+  const out = $("out");
+  out.innerHTML = "";
+  $("elapsed").textContent = result.elapsedMs ? result.elapsedMs.toFixed(2) + " ms" : "";
+  $("profile-note").textContent = result.profile ? result.profile.note || result.profile.label : "";
+
+  const headline = document.createElement("div");
+  headline.className = "headline" + (result.ok ? "" : " is-error");
+  headline.innerHTML = '<span class="bar"></span><span>' +
+    escapeHTML(result.ok ? (result.headline || "Done") : (result.error || "Failed")) + "</span>";
+  out.appendChild(headline);
+
+  const chips = [];
+  if (result.profile) {
+    chips.push(chip("neutral", "profile", result.profile.label));
+  }
+  if (result.sign && result.sign.checked) {
+    chips.push(chip(result.sign.ok ? "good" : "bad", "signature",
+      result.sign.ok ? "valid · " + result.sign.kind : "MISMATCH"));
+  } else if (result.sign && result.sign.detail && !result.sign.checked) {
+    chips.push(chip("neutral", "signature", "not present"));
+  }
+  if (result.time && result.time.present) {
+    chips.push(chip(result.time.fresh ? "good" : "warn", "timestamp",
+      result.time.iso + " · " + humanSkew(result.time.skewSec)));
+  }
+  if (chips.length) {
+    const wrap = document.createElement("div");
+    wrap.className = "verdicts";
+    chips.forEach((node) => wrap.appendChild(node));
+    out.appendChild(wrap);
+  }
+
+  if (result.sign && result.sign.checked && !result.sign.ok) {
+    out.appendChild(panelNode({
+      title: "signature mismatch",
+      lang: "text",
+      note: "expected vs received",
+      body: "expected  " + result.sign.expected + "\nreceived  " + result.sign.actual +
+        (result.sign.base ? "\n\nsigned string\n" + result.sign.base : "")
+    }));
+  }
+
+  (result.panels || []).forEach((entry) => out.appendChild(panelNode(entry)));
+
+  if (result.steps && result.steps.length) {
+    const list = document.createElement("ul");
+    list.className = "steps";
+    result.steps.forEach((step) => {
+      const item = document.createElement("li");
+      item.innerHTML = "<span>" + escapeHTML(step) + "</span>";
+      list.appendChild(item);
+    });
+    out.appendChild(list);
+  }
+
+  if (result.attempts && result.attempts.length) {
+    const details = document.createElement("details");
+    details.className = "attempts";
+    const hits = result.attempts.filter((attempt) => attempt.ok).length;
+    const tried = result.attempts.length;
+    details.innerHTML = "<summary>auto-detect trail · " + tried +
+      (tried === 1 ? " profile" : " profiles") + " tried, " + hits + " decrypted</summary>";
+    const table = document.createElement("table");
+    for (const attempt of result.attempts) {
+      const row = table.insertRow();
+      row.insertCell().textContent = attempt.label;
+      const verdict = row.insertCell();
+      verdict.className = attempt.ok ? "ok" : "no";
+      verdict.textContent = attempt.ok ? "decrypted" : (attempt.error || "failed");
+    }
+    details.appendChild(table);
+    out.appendChild(details);
+  }
+}
+
+// Raw seconds stop being readable past a minute or two; the point of this
+// chip is "is this replayable", not the exact count.
+function humanSkew(seconds) {
+  const abs = Math.abs(seconds);
+  const suffix = seconds >= 0 ? "ago" : "ahead";
+  if (abs < 90) return abs + "s " + suffix;
+  if (abs < 5400) return Math.round(abs / 60) + "m " + suffix;
+  if (abs < 172800) return Math.round(abs / 3600) + "h " + suffix;
+  return Math.round(abs / 86400) + "d " + suffix;
+}
+
+function chip(kind, label, value) {
+  const node = document.createElement("span");
+  node.className = "chip" + (kind === "neutral" ? "" : " " + kind);
+  node.innerHTML = '<span class="dot"></span><span>' + escapeHTML(label) + "</span> <b>" +
+    escapeHTML(value) + "</b>";
+  return node;
+}
+
+function panelNode(entry) {
+  const node = document.createElement("div");
+  node.className = "panel";
+
+  const header = document.createElement("header");
+  header.innerHTML = "<h4>" + escapeHTML(entry.title) + "</h4>" +
+    (entry.note ? '<span class="note">' + escapeHTML(entry.note) + "</span>" : "") +
+    '<span class="spacer"></span>';
+  if (entry.copy) {
+    const button = document.createElement("button");
+    button.className = "copy";
+    button.type = "button";
+    button.textContent = "copy";
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(entry.body);
+        button.textContent = "copied";
+        button.classList.add("done");
+        setTimeout(() => { button.textContent = "copy"; button.classList.remove("done"); }, 1200);
+      } catch (error) {
+        toast("clipboard blocked — select the text manually");
+      }
+    });
+    header.appendChild(button);
+  }
+  node.appendChild(header);
+
+  const body = document.createElement("pre");
+  body.className = "data" + (entry.lang === "url" ? " url" : "");
+  if (entry.lang === "url") {
+    // Tint the field names so a long form body stays scannable.
+    body.innerHTML = escapeHTML(entry.body).replace(/(^|&amp;)([\w_]+)=/g,
+      (match, lead, name) => lead + '<span class="k">' + name + "</span>=");
+  } else {
+    body.textContent = entry.body;
+  }
+  node.appendChild(body);
+  return node;
+}
+
+let toastTimer = null;
+function toast(message) {
+  const node = $("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove("show"), 2000);
+}
+
+// ------------------------------------------------------------------- boot
+async function boot() {
+  try {
+    const response = await fetch("/api/profiles");
+    state.catalog = await response.json();
+  } catch (error) {
+    state.catalog = { app: [], media: [], warnings: ["cannot reach the local server"], sources: [], projectDir: "" };
+  }
+  state.catalog.app = state.catalog.app || [];
+  state.catalog.media = state.catalog.media || [];
+
+  const origin = $("origin");
+  if (state.catalog.projectDir) {
+    const count = state.catalog.app.length + state.catalog.media.length;
+    origin.innerHTML = "<b>" + count + " key profiles</b><span>" +
+      escapeHTML(shortenPath(state.catalog.projectDir, 44)) + "</span>";
+    origin.title = state.catalog.projectDir + "\nloaded from " + (state.catalog.sources || []).join(", ");
+  } else {
+    origin.innerHTML = "<b>no project checkout found</b>";
+    origin.title = "start with -project <path to xn_nanyou> to load key profiles";
+  }
+
+  const warnings = $("warnings");
+  if (state.catalog.warnings && state.catalog.warnings.length) {
+    warnings.innerHTML = '<div class="warnings">' +
+      state.catalog.warnings.map((text) => "<span>" + escapeHTML(text) + "</span>").join("") + "</div>";
+  }
+
+  renderRail();
+  renderTool();
+
+  $("run-btn").addEventListener("click", run);
+  $("input").addEventListener("input", schedule);
+  $("clear-btn").addEventListener("click", () => {
+    $("input").value = "";
+    run();
+    $("input").focus();
+  });
+  $("sample-btn").addEventListener("click", () => {
+    $("input").value = tool().sample;
+    run();
+  });
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      run();
+    }
+  });
+  $("input").focus();
+}
+
+boot();
+</script>
+</body>
+</html>
